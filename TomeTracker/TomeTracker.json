@@ -1,0 +1,15 @@
+{
+  "Author": "Shishou",
+  "Name": "Tome Tracker",
+  "Punchline": "Track your crafting and gathering tome progress in real-time.",
+  "Description": "Automatically loads and tracks all available tomes from FFXIV game data. Shows unlocked/locked status for each crafting and gathering class using direct game state access. Use /tometracker to open the main window.",
+  "ApplicableVersion": "any",
+  "IconUrl": "https://raw.githubusercontent.com/yourusername/TomeTracker-Repo/main/assets/icon.png",
+  "Tags": [
+    "tomes",
+    "crafting",
+    "gathering",
+    "progress",
+    "tracking"
+  ]
+}
