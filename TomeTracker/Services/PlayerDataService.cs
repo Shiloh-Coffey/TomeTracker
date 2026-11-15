@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Dalamud.Game.ClientState;
 using Dalamud.Plugin.Services;
-using Dalamud.Data;
 using Lumina.Excel.Sheets;
 using FFXIVClientStructs.FFXIV.Client.Game.UI;
 
@@ -19,8 +17,10 @@ public class PlayerDataService
     
     private const byte MASTER_RECIPE_FILTER_GROUP = 23;
     private const byte FOLKLORE_FILTER_GROUP = 30;
-    private const uint TOME_ITEM_ACTION_TYPE_1 = 0x100B;
-    private const uint TOME_ITEM_ACTION_TYPE_2 = 0x858;
+    
+    // ItemAction.Action.RowId values from Dalamud.Game.UnlockState.ItemActionAction
+    private const uint ITEM_ACTION_SECRET_RECIPE_BOOK = 2136;  // Master Recipe Books
+    private const uint ITEM_ACTION_FOLKLORE_TOME = 4107;       // Tomes of Regional Folklore
     
     #endregion
     
@@ -162,8 +162,9 @@ public class PlayerDataService
     {
         try
         {
-            var itemActionType = item.ItemAction.Value.Type;
-            return (itemActionType == TOME_ITEM_ACTION_TYPE_1 || itemActionType == TOME_ITEM_ACTION_TYPE_2) 
+            // API 15: ItemAction.Value.Type changed to ItemAction.Value.Action.RowId
+            var itemActionType = item.ItemAction.Value.Action.RowId;
+            return (itemActionType == ITEM_ACTION_SECRET_RECIPE_BOOK || itemActionType == ITEM_ACTION_FOLKLORE_TOME) 
                    && item.ItemAction.Value.Data.Count > 0;
         }
         catch

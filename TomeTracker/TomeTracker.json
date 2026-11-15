@@ -1,15 +1,17 @@
 {
-  "Author": "Shishou",
+  "Author": "Moegi",
   "Name": "Tome Tracker",
   "Punchline": "Track your crafting and gathering tome progress in real-time.",
   "Description": "Automatically loads and tracks all available tomes from FFXIV game data. Shows unlocked/locked status for each crafting and gathering class using direct game state access. Use /tometracker to open the main window.",
   "ApplicableVersion": "any",
-  "IconUrl": "https://raw.githubusercontent.com/yourusername/TomeTracker-Repo/main/assets/icon.png",
+  "RepoUrl": "https://github.com/Requine-Moegi/TomeTracker",
+  "IconUrl": "https://raw.githubusercontent.com/Requine-Moegi/MoegiPlugins/main/icons/TomeTracker.png",
   "Tags": [
     "tomes",
     "crafting",
     "gathering",
     "progress",
     "tracking"
-  ]
+  ],
+  "Changelog": "1.1.0\n- Updated to Dalamud API 15 (.NET 10)\n- Fixed ItemAction API changes for Lumina compatibility\n- Author changed to Moegi"
 }
