@@ -18,9 +18,15 @@ public class PlayerDataService
     private const byte MASTER_RECIPE_FILTER_GROUP = 23;
     private const byte FOLKLORE_FILTER_GROUP = 30;
     
-    // ItemAction.Action.RowId values from Dalamud.Game.UnlockState.ItemActionAction
-    private const uint ITEM_ACTION_SECRET_RECIPE_BOOK = 2136;  // Master Recipe Books
-    private const uint ITEM_ACTION_FOLKLORE_TOME = 4107;       // Tomes of Regional Folklore
+    // ItemAction.Action.RowId. These are Dalamud's ItemActionAction values
+    // (SecretRecipeBook = 2136 = 0x858, FolkloreTome = 4107 = 0x100B).
+    // The old unnamed constants were the same two numbers; 0x100B is the folklore action.
+    // Checked against current Lumina Item rows (xivapi schema e773c41, game version a72e645):
+    //   Master Carpenter XII (item 46314): Action.RowId 2136, Action.Name "Master Recipe Book", FilterGroup 23
+    //   Tome of Geological Folklore - Yok Tural (item 43878): Action.RowId 4107, FilterGroup 30
+    // The same 4107 / FilterGroup 30 pair is on all nine Dawntrail folklore tomes (items 43878-43886).
+    private const uint ITEM_ACTION_SECRET_RECIPE_BOOK = 2136;
+    private const uint ITEM_ACTION_FOLKLORE_TOME = 4107;
     
     #endregion
     
@@ -116,6 +122,7 @@ public class PlayerDataService
                 return false;
             }
             
+            // TomeType is chosen from the action id, so each id stays on its own unlock call.
             bool isUnlocked = tome.TomeType switch
             {
                 TomeType.MasterRecipe => playerState->IsSecretRecipeBookUnlocked(tome.Id),
@@ -158,18 +165,34 @@ public class PlayerDataService
     /// <summary>
     /// Checks if an item is a tome by examining its properties
     /// </summary>
-    private bool IsTomeItem(Item item)
+    private bool IsTomeItem(Item item) => ClassifyTome(item) != null;
+    
+    /// <summary>
+    /// Maps an item to a tome category from its ItemAction, requiring the matching filter group.
+    /// Action 2136 is a master recipe book and is unlocked with IsSecretRecipeBookUnlocked.
+    /// Action 4107 is a folklore tome and is unlocked with IsFolkloreBookUnlocked.
+    /// </summary>
+    private TomeType? ClassifyTome(Item item)
     {
         try
         {
-            // API 15: ItemAction.Value.Type changed to ItemAction.Value.Action.RowId
-            var itemActionType = item.ItemAction.Value.Action.RowId;
-            return (itemActionType == ITEM_ACTION_SECRET_RECIPE_BOOK || itemActionType == ITEM_ACTION_FOLKLORE_TOME) 
-                   && item.ItemAction.Value.Data.Count > 0;
+            if (item.ItemAction.RowId == 0 || item.ItemAction.Value.Data.Count == 0)
+                return null;
+
+            var actionId = item.ItemAction.Value.Action.RowId;
+            var filterGroup = item.FilterGroup;
+
+            if (actionId == ITEM_ACTION_SECRET_RECIPE_BOOK && filterGroup == MASTER_RECIPE_FILTER_GROUP)
+                return TomeType.MasterRecipe;
+
+            if (actionId == ITEM_ACTION_FOLKLORE_TOME && filterGroup == FOLKLORE_FILTER_GROUP)
+                return TomeType.Folklore;
+
+            return null;
         }
         catch
         {
-            return false;
+            return null;
         }
     }
     
@@ -180,17 +203,11 @@ public class PlayerDataService
     {
         try
         {
+            var tomeType = ClassifyTome(item);
+            if (tomeType == null) return null;
+
             var unlockId = item.ItemAction.Value.Data[0];
             var filterGroup = item.FilterGroup;
-            
-            var tomeType = filterGroup switch
-            {
-                MASTER_RECIPE_FILTER_GROUP => TomeType.MasterRecipe,
-                FOLKLORE_FILTER_GROUP => TomeType.Folklore,
-                _ => (TomeType?)null
-            };
-            
-            if (tomeType == null) return null;
             
             var tomeEntry = new GameTomeEntry
             {
